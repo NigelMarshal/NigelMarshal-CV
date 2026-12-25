@@ -14,19 +14,7 @@ or alternatively use a combination of [VSCode's LaTeX Workshop plugin](https://m
 
 ## How it gets onto my site
 
-On every push to `main`, GitHub runs `make.py`, which makes these files from `cv.tex`, and puts them online for [my site](https://www.nigelmarshal.com):
-
-- [cv.pdf](https://www.nigelmarshal.com/NigelMarshal-CV/cv.pdf)
-- [cv.png](https://www.nigelmarshal.com/NigelMarshal-CV/cv.png), the picture above
-- `cv.svg` and `cv-data.js`, for the site
-
-When the CV does not fit on one page or something else is wrong with it, the check on GitHub is red and the old one stays online.
-
-A pull request makes the files too, but does not put them online: they are in the run, under Artifacts, for one day. Or make them here, with pdflatex and [poppler](https://poppler.freedesktop.org) (`brew install poppler`):
-
-```sh
-python3 make.py   # writes online/
-```
+On every push to `main`, GitHub makes the [PDF](https://www.nigelmarshal.com/NigelMarshal-CV/cv.pdf) from `cv.tex` and puts it online for [my site](https://www.nigelmarshal.com). When it does not fit on one page or something else is wrong with it, the old one stays.
 
 ## VSCode User Settings for LaTeX
 
