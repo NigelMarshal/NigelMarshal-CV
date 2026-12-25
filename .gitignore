@@ -366,4 +366,7 @@ Temporary Items
 ### Didn't want to keep pushing the pdf during edits
 *.pdf
 
+### What make.py makes
+online/
+
 # End of https://www.toptal.com/developers/gitignore/api/latex,macos,visualstudiocode
