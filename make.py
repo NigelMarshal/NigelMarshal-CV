@@ -4,7 +4,7 @@ cv.pdf      the page it makes
 cv.svg      the same page as a picture, for my site
 cv.png      the same picture, for the README
 cv-data.js  for showing how the source becomes the page: the source, how far down the page each of its lines reaches
-            (0 to 1), and the CV as HTML
+            (0 to 1) and the CV as HTML
 
 Run it with: python3 make.py
 It needs pdflatex and poppler. When something is wrong it stops and leaves online/ as it was.
@@ -166,6 +166,10 @@ def to_html(tex, macros):
 
 
 def cv_as_html(source):
+    # A % that is not written as \% hides the rest of its line. The PDF misses it too, so comparing them does not show it.
+    percent = re.search(r'^(?:\\.|[^%\\\n])*\d[ ~]?%', source, re.M)
+    if percent:
+        stop(f'Write \\% for the percent sign here: {percent[0][-60:]}')
     # Comments. One at the end of a paragraph leaves the empty line after it.
     source = re.sub(r'(?<!\\)%.*(?=\n[ \t]*\n)', '', source)
     source = re.sub(r'(?<!\\)%.*\n[ \t]*', '', source)
@@ -197,7 +201,11 @@ def main():
     with tempfile.TemporaryDirectory() as name:
         folder = Path(name)
         shutil.copyfile(CV, folder / 'cv.tex')
-        run(folder, 'pdflatex', '-interaction=nonstopmode', '-halt-on-error', '-synctex=1', LATEX)
+        said = run(folder, 'pdflatex', '-interaction=nonstopmode', '-halt-on-error', '-synctex=1', LATEX)
+        # LaTeX goes on when text sticks out of its line or when it puts another font in the place of a missing one.
+        warnings = re.findall(r'^(?:Overfull|LaTeX Font Warning).*', said, re.M)
+        if warnings:
+            stop('LaTeX warns:\n' + '\n'.join(warnings))
         pages = re.search(r'^Pages:\s+(\d+)$', run(folder, 'pdfinfo', 'cv.pdf'), re.M)[1]
         if pages != '1':
             stop(f'The PDF has {pages} pages and must have 1. Take some space out of cv.tex.')
