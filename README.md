@@ -3,7 +3,7 @@
 Created a lil repo to have a bit of a prettified CV using LaTeX. Switched to editing it on VSCode instead of Overleaf...because.
 
 
-<img width="1458" alt="My CV as one page: skills, work experience and education" src="cv.png">
+<img width="1458" alt="My CV as one page: skills, work experience and education" src="https://www.nigelmarshal.com/NigelMarshal-CV/cv.png">
 
 
 ## Get the ball rollin'
@@ -11,6 +11,10 @@ Created a lil repo to have a bit of a prettified CV using LaTeX. Switched to edi
 `pdflatex cv.tex` -> Generates the pdf
 
 or alternatively use a combination of [VSCode's LaTeX Workshop plugin](https://marketplace.visualstudio.com/items?itemName=James-Yu.latex-workshop) and [MacTex](https://www.tug.org/mactex/mactex-download.html) to generate the pdf directly through VSCode
+
+## How it gets onto my site
+
+On every push to `main`, GitHub makes the [PDF](https://www.nigelmarshal.com/NigelMarshal-CV/cv.pdf) from `cv.tex` and puts it online for [my site](https://www.nigelmarshal.com). When it does not fit on one page or something else is wrong with it, the old one stays.
 
 ## VSCode User Settings for LaTeX
 
