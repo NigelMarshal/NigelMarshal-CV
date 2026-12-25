@@ -20,7 +20,7 @@ On every push to `main`, GitHub runs `make.py`, which makes these files from `cv
 - [cv.png](https://www.nigelmarshal.com/NigelMarshal-CV/cv.png), the picture above
 - `cv.svg` and `cv-data.js`, for the site
 
-`make.py` stops when the PDF is not exactly one page, when `cv.tex` uses a LaTeX command the script does not know, or when its HTML version of the CV does not have the same words as the PDF. Then the check on GitHub is red and the old CV stays online.
+When the CV does not fit on one page or something else is wrong with it, the check on GitHub is red and the old one stays online.
 
 A pull request makes the files too, but does not put them online: they are in the run, under Artifacts, for one day. Or make them here, with pdflatex and [poppler](https://poppler.freedesktop.org) (`brew install poppler`):
 
