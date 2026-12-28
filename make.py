@@ -197,21 +197,23 @@ def check_same_words(text, pdf_text):
 
 
 # --- The picture with fewer parts ---
-# pdftocairo makes three elements for each letter, 12,000 on this page, and a slow phone stalls on them when the CV
-# opens. Here each line of text becomes one path. No letter moves by more than 1/128 point.
+# pdftocairo writes a <use> for each letter and the browser makes three elements of it, 12,000 on this page. A slow
+# phone stalls on them when the CV opens. Here each line of text becomes one path. No letter moves by more than 1/128
+# point.
 
 STEPS = 64  # in a point: pdftocairo writes its letters in these steps, and whole numbers keep the file small
 
 
 def one_path_per_line(svg):
     letters = {}
-    for name, path in re.findall(r'<g id="(glyph-[\d-]+)">\s*<path d="([^"]*)"/>', svg):
+    # A letter can be without a path: a space.
+    for name, path in re.findall(r'<g id="(glyph-[\d-]+)">\s*(?:<path d="([^"]*)"/>\s*)?</g>', svg):
         # The last M of a letter draws nothing.
         letters[name] = [(command, [round(float(value) * STEPS) for value in values.split()])
                          for command, values in re.findall(r'([MLCZ])([^MLCZ]*)', path)[:-1]]
 
     def draw(line):
-        # Each point is counted from the one before it: so a letter is written the same way each time, and gzip finds that.
+        # Each point is counted from the one before it: a letter is written the same way each time, and gzip finds that.
         out, pen, start = '', (0, 0), (0, 0)
         for name, *place in line:
             for command, values in letters[name]:
