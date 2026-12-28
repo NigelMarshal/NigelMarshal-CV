@@ -196,6 +196,54 @@ def check_same_words(text, pdf_text):
              f'HTML: {" ".join(ours[place])}\nPDF:  {" ".join(theirs[place])}')
 
 
+# --- The picture with fewer parts ---
+# pdftocairo makes three elements for each letter, 12,000 on this page, and a slow phone stalls on them when the CV
+# opens. Here each line of text becomes one path. No letter moves by more than 1/128 point.
+
+STEPS = 64  # in a point: pdftocairo writes its letters in these steps, and whole numbers keep the file small
+
+
+def one_path_per_line(svg):
+    letters = {}
+    for name, path in re.findall(r'<g id="(glyph-[\d-]+)">\s*<path d="([^"]*)"/>', svg):
+        # The last M of a letter draws nothing.
+        letters[name] = [(command, [round(float(value) * STEPS) for value in values.split()])
+                         for command, values in re.findall(r'([MLCZ])([^MLCZ]*)', path)[:-1]]
+
+    def draw(line):
+        # Each point is counted from the one before it: so a letter is written the same way each time, and gzip finds that.
+        out, pen, start = '', (0, 0), (0, 0)
+        for name, *place in line:
+            for command, values in letters[name]:
+                if command == 'Z':
+                    out, pen = out + 'z', start
+                    continue
+                points = [value + place[i % 2] for i, value in enumerate(values)]
+                out += command.lower() + ' '.join(str(p - pen[i % 2]) for i, p in enumerate(points)).replace(' -', '-')
+                pen = points[-2:]
+                if command == 'M':
+                    start = pen
+        return out
+
+    head, rest = svg.split('<defs>')
+    body = rest.split('</defs>')[1].replace('</svg>', '')
+    piece = re.compile(r'<g fill="([^"]*)" fill-opacity="1">(.*?)</g>|<path [^>]*/>', re.S)
+    lines = []  # colour, height on the page and letters; or a drawn line as it is
+    for found in piece.finditer(body):
+        if not found[1]:
+            lines.append((None, None, found[0]))
+            continue
+        for name, x, y in re.findall(r'<use xlink:href="#([^"]+)" x="([\d.]+)" y="([\d.]+)"/>', found[2]):
+            if not lines or lines[-1][:2] != (found[1], y):
+                lines.append((found[1], y, []))
+            lines[-1][2].append((name, round(float(x) * STEPS), round(float(y) * STEPS)))
+    if piece.sub('', body).strip() or sum(len(line) for colour, _, line in lines if colour) != svg.count('<use '):
+        stop('make.py does not know all that pdftocairo wrote in cv.svg.')
+    return head + '\n'.join(
+        f'<path fill="{colour}" transform="scale({1 / STEPS})" d="{draw(line)}"/>' if colour else line
+        for colour, _, line in lines) + '\n</svg>\n'
+
+
 def main():
     source = CV.read_text(encoding='utf-8')
     with tempfile.TemporaryDirectory() as name:
@@ -210,6 +258,8 @@ def main():
         if pages != '1':
             stop(f'The PDF has {pages} pages and must have 1. Take some space out of cv.tex.')
         run(folder, 'pdftocairo', '-svg', 'cv.pdf', 'cv.svg')
+        picture = folder / 'cv.svg'
+        picture.write_text(one_path_per_line(picture.read_text(encoding='utf-8')), encoding='utf-8')
         run(folder, 'pdftoppm', '-r', '200', '-png', '-singlefile', 'cv.pdf', 'cv')
 
         text = cv_as_html(source)
